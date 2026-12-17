@@ -28,7 +28,7 @@ Open http://localhost:8000 in a browser.
 - 741-style inverter: feedback/input resistors, supply, nominal gain-bandwidth and slew rate, or an ideal comparison.
 - Dual-channel CRO: click circuit nodes (Shift-click for CH2), choose probe nodes, 1×/10×, V/div, time/div, AC/DC/GND, vertical position, DUAL/ADD, CH2 inversion, autoscale and freeze.
 - Live DC operating point, simulated AC readings, small-signal differential and common gain, CMRR in linear units and dB.
-- Record readings from different configurations, export observation CSV and waveform CSV, save a screenshot of the **simulated** trace.
+- Record readings from different configurations, calculate a finite-amplitude CMRR from a matched-condition DI and CM trace pair, inspect CRO small-division calibration, export observation CSV and waveform CSV, save a screenshot of the **simulated** trace.
 
 ## How to do the practical
 

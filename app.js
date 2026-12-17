@@ -72,7 +72,7 @@ function drawScope(){
    const match=Math.abs(c1.scale*c1.probe-c2.scale*c2.probe)<1e-10;
    const mathv=a1.map((v,i)=>v+inv*a2[i]);
    $('mathNote').textContent=match?'Matched effective sensitivities. Math Vpp = '+volt(M.stats(mathv).pp)+'. '+(inv<0?'Subtracting CH2.':'Adding CH2.'):'Different effective V/div: ADD sums display deflections, not physical voltages. Match scale × probe for V12.';
- }else $('mathNote').textContent='AC removes the mean; DC retains bias. Probe Vpp is corrected to the node voltage.';
+ }else $('mathNote').textContent='AC removes the mean; DC retains bias. Probe Vpp is corrected to the node voltage.'; $('resolution').textContent='5 small divisions per major division: CH1 '+volt(c1.scale*c1.probe/5)+' / small div; CH2 '+volt(c2.scale*c2.probe/5)+' / small div. Half a small div is an illustrative reading bound.';
 }
 function drawCircuit(){
  const s=sim,g=s.theory.dc,svg=$('circuit');const wire='#8da9b8',label='#c4d6e0',hi='#66e9d1',gold='#ffca65';const q=p.mode==='common'?'COMMON: same signal':p.mode==='single'?'SINGLE: second input grounded':p.source==='ideal'?'DI: ideal opposite signals':'DI: generator + inverter';
@@ -122,6 +122,15 @@ function csv(rows){return rows.map(row=>row.map(csvCell).join(',')).join('\n');}
 $('waveCsv').onclick=()=>{const s=frozen?freezeSim:sim,ks=Object.keys(s.nodes);download(csv([['time_s',...ks.map(k=>k+'_V')],...Array.from({length:s.n},(_,i)=>[i/(s.n*s.p.freq),...ks.map(k=>s.nodes[k][i])])]),'theoretical-waveform.csv');};
 const recordKeys=['trace','mode','frequency_Hz','generator_mVpp','Vi1_base_mVpp','Vi2_base_mVpp','Vd_mVpp','VCM_mVpp','Vo1_Vpp','Vo2_Vpp','V12_Vpp','VE_mVpp','AC_ratio','CMRR_dB','condition','parameters_json'];
 $('capture').onclick=()=>{const s=sim,t=s.st,g=s.theory;records.push([records.length+1,s.p.mode,s.p.freq,s.p.amp,t.b1.pp*1e3,t.b2.pp*1e3,t.vd.pp*1e3,t.vcm.pp*1e3,t.c1.pp,t.c2.pp,t.v12.pp,t.e.pp*1e3,s.p.mode==='single'?null:s.largeGain,g.biasValid?g.db:null,condition(s),JSON.stringify(s.p)]);renderRecords();};
-function renderRecords(){$('count').textContent=records.length;$('records').innerHTML=records.length?records.map(r=>'<tr>'+[r[0],r[1],r[2],r[3],r[6],r[7],r[10],r[12],r[13],r[14]].map(v=>'<td>'+((typeof v==='string')?v:fmt(v,4))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="10" class="empty">No readings yet. Configure a mode, then record a reading.</td></tr>';}
+function pairReport(){
+ const conf=r=>{const q=JSON.parse(r[15]);delete q.mode;delete q.amp;return JSON.stringify(q);};
+ const di=[...records].reverse().find(r=>r[1]==='differential'&&r[12]!==null);
+ const cm=di?[...records].reverse().find(r=>r[1]==='common'&&r[12]!==null&&conf(r)===conf(di)):null;
+ $('pairRatio').textContent='—';$('pairDb').textContent='—';
+ if(!di||!cm){$('pairStatus').textContent='Record DI and CM with identical circuit, waveform, frequency and inverter settings (amplitudes may differ).';return;}
+ if(di[14]!=='Active region'||cm[14]!=='Active region'){$('pairStatus').textContent='One captured trace is clipped, cutoff, unpowered, or inverter-limited. Record undistorted signals before calculating the ratio.';return;}
+ const ratio=cm[12]<1e-12?(di[12]>1e-12?Infinity:null):Math.abs(di[12]/cm[12]);$('pairRatio').textContent=fmt(ratio,2);$('pairDb').textContent=ratio===null?'Undefined':fmt(20*Math.log10(ratio),2)+' dB';$('pairStatus').textContent='Trace '+di[0]+' (DI) / Trace '+cm[0]+' (CM) · base-referred voltage ratios; finite-amplitude model, not a measured instrument result.';
+}
+function renderRecords(){pairReport();$('count').textContent=records.length;$('records').innerHTML=records.length?records.map(r=>'<tr>'+[r[0],r[1],r[2],r[3],r[6],r[7],r[10],r[12],r[13],r[14]].map(v=>'<td>'+((typeof v==='string')?v:fmt(v,4))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="10" class="empty">No readings yet. Configure a mode, then record a reading.</td></tr>';}
 $('clear').onclick=()=>{records=[];renderRecords();};$('csv').onclick=()=>download(csv([recordKeys,...records]),'theoretical-observations.csv');
 sync();update();autoScale();
